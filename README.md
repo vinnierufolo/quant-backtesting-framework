@@ -77,15 +77,42 @@ Metric Defs:
 
 Sharpe and Sortino are annualized using √N, where N is inferred from the instrument's calendar - 252 for equities/FX, 365 for crypto (BTC trades weekends). Sharpe's approach is to divide mean excess return by total volatility; on the other hand, Sortino's method is to only penalize downside deviation. The maximum drawdown indicates the worst peak-to-trough loss of the equity curve. The win rate and average trade return derive from the round-trip trade log which contains information on entry/exit dates and prices, PnL, and exit reason for every trade.
 
-## Demo results (synthetic data)
+## Results (real market data)
 
-The table below was generated with `--synthetic` exclusively to demonstrate the pipeline end-to-end — **these are not real market results**. Use `python run_backtest.py` to redo everything (table, plots, trade logs) on the data from real Yahoo Finance; the files in `results/` will be overwritten with the exact same files. 
-
-The backtest time frame is 2021-07-17 to 2026-07-16 with an initial capital of 10,000 and fees of 0 bps.
+Backtest window 2021-07-17 to 2026-07-16, capital 10,000, fees 0 bps. Data pulled live via yfinance.
 
 | ticker | strategy | final_equity | total_return | cagr | ann_vol | sharpe | sortino | max_drawdown | n_trades | win_rate | avg_trade_return |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| SPY | buy_and_hold | 17,207 | 72.1% | 11.1% | 16.1% | 0.73 | 1.08 | -18.7% | 1 | 100.0% | 72.1% |
-| SPY | ma_crossover_20_50 | 12,711 | 27.1% | 4.7% | 12.8% | 0.43 | 0.62 | -15.3% | 14 | 64.3% | 1.9% |
-| SPY |  mean_reversion_20_2 | 13,748 | 37.5% | 6.3% | 7.4% | 0.87 | 1.40 | -12.4% | 23 | 87.0% | 1.4% |
-| SPY | rsi_14_30_55 | 9,955 | -0.5% | -0.1% | 4.9% | 0.56 | 0.81 | -9.7% | 8 | 50.0% | -0.1% |
+| SPY | buy_and_hold | 18,972 | 89.7% | 13.8% | 17.2% | 0.84 | 1.22 | -24.5% | 1 | 100.0% | 89.7% |
+| SPY | ma_crossover_20_50 | 11,914 | 19.1% | 3.6% | 11.2% | 0.37 | 0.50 | -27.8% | 13 | 46.2% | 1.6% |
+| SPY | mean_reversion_20_2 | 14,251 | 42.5% | 7.4% | 11.6% | 0.67 | 1.07 | -9.2% | 25 | 84.0% | 1.5% |
+| SPY | rsi_14_30_55 | 11,776 | 17.8% | 3.3% | 9.4% | 0.40 | 0.63 | -13.7% | 5 | 100.0% | 3.3% |
+| QQQ | buy_and_hold | 20,796 | 108.0% | 15.9% | 22.8% | 0.76 | 1.10 | -35.1% | 1 | 100.0% | 108.0% |
+| AAPL | buy_and_hold | 23,420 | 134.2% | 18.7% | 27.8% | 0.75 | 1.12 | -33.4% | 1 | 100.0% | 134.2% |
+| BTC-USD | buy_and_hold | 20,522 | 105.2% | 15.5% | 52.7% | 0.54 | 0.79 | -76.6% | 1 | 100.0% | 105.2% |
+| BTC-USD | rsi_14_30_55 | 11,240 | 12.4% | 2.4% | 29.3% | 0.23 | 0.33 | -48.7% | 12 | 58.3% | 1.8% |
+
+Full table across all five instruments and strategies: [`results/summary.md`](results/summary.md).
+
+![SPY — MA crossover](results/SPY_ma_crossover_20_50.png)
+
+![BTC-USD — RSI](results/BTC-USD_rsi_14_30_55.png)
+
+Note the moving-average crossover underperforms buy-and-hold on SPY here — a genuine, sobering
+result on real data, not cherry-picked. Mean reversion did better on SPY (42.5% vs 19.1% total
+return) with a much shallower drawdown, which is exactly the kind of result worth interrogating
+rather than hiding: is it robust, or overfit to this particular five-year window?
+
+## Limitations (deliberate, for now)
+
+- **No transaction costs in headline results.** A `--fee-bps` parameter
+  exists for sensitivity analysis, but slippage and market impact are not
+  modelled at all.
+- **Daily bars only.** Intraday behaviour, gaps within the day and
+  fill-quality questions are invisible at this resolution.
+- **Full-equity sizing, fractional units.** No position sizing rules, no
+  integer share constraints, no margin modelling for shorts.
+- **Adjusted prices.** `auto_adjust=True` approximates total return but
+  technically embeds future split/dividend information into past prices.
+- **Survivorship flavour in instrument choice.** The tickers were chosen
+  today, knowing they exist and are liquid today.
